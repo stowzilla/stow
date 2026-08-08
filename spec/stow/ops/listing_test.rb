@@ -69,4 +69,30 @@ class ListingTest < Minitest::Test
 
     refute_equal listing1.id, listing2.id
   end
+
+  def test_has_variant_collection
+    listing = Stow::Ops::Listing.new(
+      customer_id: "cust_123",
+      title: "Storage Unit A1",
+      customer_action: @action
+    )
+
+    assert_instance_of Stow::Ops::VariantCollection, listing.variants
+    assert_equal listing.id, listing.variants.listing_id
+    assert_equal 0, listing.variants.size
+  end
+
+  def test_add_variants_to_listing
+    listing = Stow::Ops::Listing.new(
+      customer_id: "cust_123",
+      title: "Storage Unit A1",
+      customer_action: @action
+    )
+
+    listing.variants.add(:original)
+    listing.variants.add(:thumbnail, max_width: 200, max_height: 200)
+
+    assert_equal 2, listing.variants.size
+    assert_equal [:original, :thumbnail], listing.variants.variant_names
+  end
 end

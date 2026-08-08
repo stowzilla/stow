@@ -6,8 +6,12 @@ module Stow
     #
     # Listings can only be created when there is a qualifying customer action
     # recorded — enforced by ListingPolicy.
+    #
+    # Each listing has a VariantCollection for managing image variants
+    # (e.g. original, medium, thumbnail) and downloading them as zips.
     class Listing
-      attr_reader :id, :customer_id, :title, :description, :created_at, :customer_action
+      attr_reader :id, :customer_id, :title, :description, :created_at,
+                  :customer_action, :variants
 
       # @param customer_id [String] the customer this listing belongs to
       # @param title [String] listing title
@@ -24,6 +28,24 @@ module Stow
         @description = description
         @customer_action = customer_action
         @created_at = Time.now
+        @variants = VariantCollection.new(listing_id: @id)
+      end
+
+      # Convenience: download a zip of a specific variant.
+      #
+      # @param variant_name [Symbol, String] which variant to zip
+      # @param output_dir [String] where to write the zip
+      # @return [String] path to the zip file
+      def download_variant_zip(variant_name:, output_dir:)
+        @variants.download_zip(name: variant_name, output_dir: output_dir)
+      end
+
+      # Convenience: download zips for all non-empty variants.
+      #
+      # @param output_dir [String] where to write the zip files
+      # @return [Hash<Symbol, String>] map of variant name to zip path
+      def download_all_variant_zips(output_dir:)
+        @variants.download_all_zips(output_dir: output_dir)
       end
 
       private
