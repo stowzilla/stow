@@ -1,6 +1,6 @@
 # Stow
 
-A storage utilities library by [Stowzilla](https://stowzilla.com).
+A domain library for B2B temporary housing inventory management by [Stowzilla](https://stowzilla.com).
 
 ## Installation
 
@@ -12,6 +12,143 @@ gem "stow"
 
 ```ruby
 require "stow"
+```
+
+### State Machine
+
+Stow provides a lightweight state machine DSL for defining lifecycle workflows:
+
+```ruby
+class Order
+  include Stow::StateMachine
+
+  state_machine :status do
+    state :pending, initial: true
+    state :processing
+    state :completed
+    state :cancelled
+
+    transition :process, from: :pending, to: :processing
+    transition :complete, from: :processing, to: :completed
+    transition :cancel, from: [:pending, :processing], to: :cancelled, guard: :can_cancel?
+  end
+
+  def initialize
+    initialize_state_machine(:status)
+  end
+
+  def can_cancel?
+    # Custom logic
+    true
+  end
+end
+
+order = Order.new
+order.status          # => :pending
+order.pending?        # => true
+order.can_process?    # => true
+order.process!        # transitions to :processing
+order.available_transitions # => [:complete, :cancel]
+```
+
+### Housing Module
+
+The Housing module provides domain models for managing B2B temporary housing:
+
+#### Deployment
+
+A Deployment represents a furnished unit assigned to a guest for a specific period:
+
+```ruby
+deployment = Stow::Housing::Deployment.new(
+  organization_id: "org_acme",      # Required for multi-tenant isolation
+  unit_id: "unit_101",
+  guest_name: "Alice Smith",
+  move_in_date: Date.new(2026, 9, 1),
+  move_out_date: Date.new(2026, 9, 30),
+  # Optional:
+  property_id: "prop_downtown",
+  guest_email: "alice@example.com",
+  guest_phone: "+1-555-123-4567",
+  notes: "VIP guest",
+  metadata: { source: "booking_api" }
+)
+
+# Check initial state
+deployment.status     # => :pending
+deployment.pending?   # => true
+deployment.occupying? # => false
+
+# Activate on move-in
+deployment.can_activate?  # => true
+deployment.activate!
+deployment.active?        # => true
+deployment.occupying?     # => true
+deployment.activated_at   # => Time object
+
+# Extend the stay
+deployment.update(move_out_date: Date.new(2026, 10, 15))
+
+# Recover after move-out
+deployment.recover!
+deployment.recovered? # => true
+deployment.terminal?  # => true
+deployment.recovered_at # => Time object
+
+# Or cancel before activation
+other_deployment = Stow::Housing::Deployment.new(...)
+other_deployment.cancel!(reason: "Guest cancelled booking")
+other_deployment.cancelled?         # => true
+other_deployment.cancellation_reason # => "Guest cancelled booking"
+```
+
+#### Deployment Lifecycle
+
+```
+┌─────────┐     activate!      ┌─────────┐     recover!      ┌───────────┐
+│ pending │ ─────────────────> │ active  │ ─────────────────>│ recovered │
+└─────────┘                    └─────────┘                   └───────────┘
+     │
+     │ cancel!
+     │
+     ▼
+┌───────────┐
+│ cancelled │
+└───────────┘
+```
+
+#### Multi-Tenant Support
+
+Deployments use organization-prefixed keys for DynamoDB tenant isolation:
+
+```ruby
+deployment.partition_key  # => "ORG#org_acme"
+deployment.sort_key       # => "DEPLOY#deploy_abc123"
+```
+
+#### Serialization
+
+Deployments can be serialized to/from hashes for persistence:
+
+```ruby
+# Serialize for storage
+hash = deployment.to_h
+
+# Restore from storage
+restored = Stow::Housing::Deployment.from_h(hash)
+```
+
+## Architecture
+
+See [docs/ARCHITECTURE_ASSESSMENT.md](docs/ARCHITECTURE_ASSESSMENT.md) for the full design and gap analysis.
+
+See [docs/EPIC_B2B_HOUSING.md](docs/EPIC_B2B_HOUSING.md) for the implementation roadmap.
+
+## Development
+
+```bash
+bundle install
+rake test
 ```
 
 ## License
