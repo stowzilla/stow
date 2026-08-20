@@ -20,6 +20,23 @@
     - Serialization via `to_h` and `from_h` for persistence
     - Timestamp tracking for activation, recovery, and cancellation
 
+  - `Stow::Housing::DeploymentManifest` - Snapshot of expected items for a deployment
+    - Generate from template items via `generate_from_template`
+    - Track template source with `template_id` and `template_version`
+    - Query methods: `item_count`, `unique_items`, `categories`, `items_by_category`
+    - Modify before finalizing: `add_item`, `remove_item`, `find_item`
+    - Lock manifest with `finalize!` to prevent modifications
+    - Create new versions via `regenerate` with updated template
+    - Serialization via `to_h` and `from_h` for persistence
+    - Summary generation via `summary_by_category`
+
+  - `Stow::Housing::ManifestItem` - Individual item within a manifest
+    - Track name, category, quantity, SKU, barcode, serial number
+    - Cost tracking via `unit_cost` and `total_cost`
+    - Serialized item detection via `serialized?`
+
+  - `Stow::Housing::ImmutableManifestError` - Error for modifying finalized manifests
+
 ## [0.0.3] - 2026-05-20
 
 ### Changed

@@ -138,6 +138,69 @@ hash = deployment.to_h
 restored = Stow::Housing::Deployment.from_h(hash)
 ```
 
+#### Deployment Manifest
+
+A DeploymentManifest captures the expected items for a deployment, typically generated from a FurnishingTemplate:
+
+```ruby
+# Generate manifest from template items
+manifest = Stow::Housing::DeploymentManifest.generate_from_template(
+  deployment: deployment,
+  template_items: [
+    { name: "Queen Bed", category: "bedroom", quantity: 1, sku: "BED-Q-001" },
+    { name: "Nightstand", category: "bedroom", quantity: 2 },
+    { name: "Bath Towel", category: "bathroom", quantity: 4 },
+    { name: "Sofa", category: "living_room", quantity: 1, unit_cost: 599.99 }
+  ],
+  template_id: "template_standard_1br",
+  template_version: 1
+)
+
+# Query manifest
+manifest.item_count     # => 8 (sum of quantities)
+manifest.unique_items   # => 4 (distinct items)
+manifest.categories     # => ["bathroom", "bedroom", "living_room"]
+
+# Find items
+manifest.items_by_category("bedroom")  # => [bed, nightstand]
+manifest.find_item("item_abc123")      # => ManifestItem or nil
+
+# Modify before finalizing
+manifest.add_item(name: "Desk Lamp", category: "bedroom")
+manifest.remove_item("item_xyz")
+
+# Lock manifest for inspection use
+manifest.finalize!
+manifest.finalized?  # => true
+# Further modifications raise ImmutableManifestError
+
+# Regenerate from updated template
+new_manifest = manifest.regenerate(
+  template_items: updated_items,
+  template_version: 2
+)
+new_manifest.version  # => 2
+```
+
+#### Manifest Item
+
+Individual items within a manifest track quantities, costs, and optional serial numbers:
+
+```ruby
+item = Stow::Housing::ManifestItem.new(
+  name: "55\" Smart TV",
+  category: "living_room",
+  quantity: 1,
+  sku: "TV-55-SMART",
+  serial_number: "SN-12345",  # For high-value tracked items
+  unit_cost: 499.99,
+  notes: "Wall-mounted"
+)
+
+item.total_cost   # => 499.99
+item.serialized?  # => true (has serial number)
+```
+
 ## Architecture
 
 See [docs/ARCHITECTURE_ASSESSMENT.md](docs/ARCHITECTURE_ASSESSMENT.md) for the full design and gap analysis.
