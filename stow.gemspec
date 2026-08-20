@@ -9,6 +9,8 @@ Gem::Specification.new do |spec|
   spec.email = ["dev@stowzilla.com"]
 
   spec.summary = "Stow - a storage utilities library"
+  spec.description = "Domain library for B2B temporary housing inventory management, " \
+                     "including multi-tenant support, state machines, and deployment lifecycle tracking."
   spec.homepage = "https://github.com/stowzilla/stow"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.0"
@@ -19,4 +21,7 @@ Gem::Specification.new do |spec|
 
   spec.files = Dir["lib/**/*", "LICENSE.txt", "README.md", "CHANGELOG.md"]
   spec.require_paths = ["lib"]
+
+  spec.add_development_dependency "minitest", "~> 5.0"
+  spec.add_development_dependency "rake", "~> 13.0"
 end
